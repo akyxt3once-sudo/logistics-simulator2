@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EC物流システム 料金シミュレーター｜ロジレス vs ネクストエンジン</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.15);
+    --text: #1A1A1A;
+    --text-muted: #888880;
+    --text-sub: #555550;
+    --accent-logi: #1D9E75;
+    --accent-logi-bg: #E1F5EE;
+    --accent-logi-text: #0A5C43;
+    --accent-ne: #378ADD;
+    --accent-ne-bg: #E6F1FB;
+    --accent-ne-text: #0C447C;
+    --accent-warn: #E24B4A;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans JP', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  .container {
+    max-width: 740px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 40px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+
+  .card-section-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  /* Slider */
+  .slider-area {
+    margin-bottom: 8px;
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+  }
+
+  .slider-header-label {
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+
+  .slider-value-display {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .slider-value-display span {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: #E0DDD6;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    border: 3px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  .slider-ticks span {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+  }
+
+  /* Result cards */
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .result-card {
+    border: 0.5px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 18px 20px;
+    transition: border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card.winner {
+    border: 2px solid var(--accent-logi);
+  }
+
+  .result-card.winner-ne {
+    border: 2px solid var(--accent-ne);
+  }
+
+  .winner-badge {
+    display: none;
+    position: absolute;
+    top: 0; right: 0;
+    font-size: 10px;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 0 10px 0 10px;
+  }
+
+  .result-card.winner .winner-badge {
+    display: block;
+    background: var(--accent-logi);
+    color: #fff;
+  }
+
+  .result-card.winner-ne .winner-badge {
+    display: block;
+    background: var(--accent-ne);
+    color: #fff;
+  }
+
+  .result-system-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .result-price {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .result-tax {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .breakdown {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 2;
+    border-top: 0.5px solid var(--border);
+    padding-top: 10px;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .breakdown-amount {
+    font-family: var(--mono);
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* Diff banner */
+  .diff-banner {
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .diff-banner.logi-wins {
+    background: var(--accent-logi-bg);
+    color: var(--accent-logi-text);
+  }
+
+  .diff-banner.ne-wins {
+    background: var(--accent-ne-bg);
+    color: var(--accent-ne-text);
+  }
+
+  .diff-banner.tie {
+    background: #F1EFE8;
+    color: var(--text-sub);
+  }
+
+  .diff-banner .diff-amount {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  /* Table */
+  .table-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: var(--mono);
+    letter-spacing: 0.06em;
+    border-bottom: 0.5px solid var(--border-strong);
+  }
+
+  td {
+    padding: 10px 10px;
+    border-bottom: 0.5px solid var(--border);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  td:first-child {
+    font-family: var(--sans);
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+
+  tr.current-row td {
+    background: #F7F5F0;
+    font-weight: 500;
+  }
+
+  tr.current-row td:first-child::before {
+    content: '▶ ';
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .diff-pos { color: var(--accent-logi); }
+  .diff-neg { color: var(--accent-warn); }
+
+  .footnote {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--border);
+  }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 20px; }
+    .result-price { font-size: 22px; }
+    .slider-value-display { font-size: 22px; }
+    .result-grid { grid-template-columns: 1fr; }
+    td, th { padding: 8px 6px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="eyebrow">EC Logistics Cost Simulator</div>
+    <h1>ロジレス vs ネクストエンジン<br>料金シミュレーター</h1>
+    <p class="subtitle">月間出荷件数を動かして費用を比較できます</p>
+  </header>
+
+  <div class="card">
+    <div class="card-section-label">月間出荷件数</div>
+    <div class="slider-area">
+      <div class="slider-header">
+        <div class="slider-header-label">件数を動かす</div>
+        <div class="slider-value-display" id="valDisplay">800<span>件/月</span></div>
+      </div>
+      <input type="range" id="slider" min="100" max="5000" step="100" value="800" />
+      <div class="slider-ticks">
+        <span>100</span><span>1,000</span><span>2,000</span><span>3,000</span><span>4,000</span><span>5,000</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-grid">
+    <div class="result-card" id="cardLogi">
+      <div class="winner-badge">割安</div>
+      <div class="result-system-name">ロジレス（スタンダード）</div>
+      <div class="result-price" id="logiPrice">—</div>
+      <div class="result-tax">円 / 月（税抜）</div>
+      <div class="breakdown" id="logiBreak"></div>
+    </div>
+    <div class="result-card" id="cardNE">
+      <div class="winner-badge">割安</div>
+      <div class="result-system-name">ネクストエンジン</div>
+      <div class="result-price" id="nePrice">—</div>
+      <div class="result-tax">円 / 月（税抜）</div>
+      <div class="breakdown" id="neBreak"></div>
+    </div>
+  </div>
+
+  <div class="diff-banner" id="diffBanner">
+    <span id="diffText">—</span>
+    <span class="diff-amount" id="diffAmount">—</span>
+  </div>
+
+  <div class="card">
+    <div class="table-label">件数別 料金一覧</div>
+    <table>
+      <thead>
+        <tr>
+          <th>件数</th>
+          <th>ロジレス</th>
+          <th>ネクストエンジン</th>
+          <th>差額（ロジレス－NE）</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="footnote">
+      ※ ロジレス：スタンダードプラン（基本料金25,000円・500件含む）。超過分は501〜5,000件まで25円/件。<br>
+      ※ ネクストエンジン：基本料金3,000円（200件含む）、201〜400件35円、401〜1,000件30円、1,001〜3,000件25円。年間保守費用15,000円/年・各種アプリ料金は含まず。<br>
+      ※ 倉庫費用（物流代行）は両システムとも別途。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const ROWS = [300, 500, 800, 1000, 1500, 2000, 3000, 5000];
+
+  function calcLogi(n) {
+    const base = 25000, free = 500;
+    if (n <= free) return base;
+    let cost = base, extra = n - free;
+    cost += Math.min(extra, 4500) * 25;
+    if (extra > 4500) cost += Math.min(extra - 4500, 5000) * 12;
+    if (extra > 9500) cost += Math.min(extra - 9500, 5000) * 7;
+    if (extra > 14500) cost += Math.min(extra - 14500, 5000) * 5;
+    if (extra > 19500) cost += (extra - 19500) * 2;
+    return cost;
+  }
+
+  function calcNE(n) {
+    const base = 3000, free = 200;
+    if (n <= free) return base;
+    let cost = base, extra = n - free;
+    cost += Math.min(extra, 200) * 35;
+    if (extra > 200) cost += Math.min(extra - 200, 600) * 30;
+    if (extra > 800) cost += Math.min(extra - 800, 2000) * 25;
+    if (extra > 2800) cost += Math.min(extra - 2800, 2000) * 20;
+    if (extra > 4800) cost += Math.min(extra - 4800, 2000) * 15;
+    if (extra > 6800) cost += Math.min(extra - 6800, 3000) * 10;
+    if (extra > 9800) cost += (extra - 9800) * 5;
+    return cost;
+  }
+
+  function fmt(n) { return n.toLocaleString(); }
+
+  function logiRows(n) {
+    const rows = [['基本料金（〜500件）', 25000]];
+    if (n > 500) {
+      const e = n - 500;
+      const t1 = Math.min(e, 4500);
+      rows.push([`501〜${500+t1}件 × 25円`, t1 * 25]);
+    }
+    return rows;
+  }
+
+  function neRows(n) {
+    const rows = [['基本料金（〜200件）', 3000]];
+    if (n > 200) {
+      const e = n - 200;
+      const b1 = Math.min(e, 200);
+      rows.push([`201〜${200+b1}件 × 35円`, b1 * 35]);
+      if (e > 200) {
+        const b2 = Math.min(e - 200, 600);
+        rows.push([`401〜${400+b2}件 × 30円`, b2 * 30]);
+      }
+      if (e > 800) {
+        const b3 = Math.min(e - 800, 2000);
+        rows.push([`1,001〜${1000+b3}件 × 25円`, b3 * 25]);
+      }
+    }
+    return rows;
+  }
+
+  function renderBreakdown(rows) {
+    return rows.map(([label, amount]) =>
+      `<div class="breakdown-row"><span>${label}</span><span class="breakdown-amount">¥${fmt(amount)}</span></div>`
+    ).join('');
+  }
+
+  function render(n) {
+    document.getElementById('valDisplay').innerHTML = `${n.toLocaleString()}<span>件/月</span>`;
+    const lp = calcLogi(n), np = calcNE(n);
+    document.getElementById('logiPrice').textContent = fmt(lp);
+    document.getElementById('nePrice').textContent = fmt(np);
+    document.getElementById('logiBreak').innerHTML = renderBreakdown(logiRows(n));
+    document.getElementById('neBreak').innerHTML = renderBreakdown(neRows(n));
+
+    const cardL = document.getElementById('cardLogi');
+    const cardN = document.getElementById('cardNE');
+    cardL.className = 'result-card' + (lp <= np ? ' winner' : '');
+    cardN.className = 'result-card' + (np < lp ? ' winner-ne' : '');
+
+    const diff = lp - np;
+    const banner = document.getElementById('diffBanner');
+    const diffText = document.getElementById('diffText');
+    const diffAmount = document.getElementById('diffAmount');
+    if (diff < 0) {
+      banner.className = 'diff-banner logi-wins';
+      diffText.textContent = 'ロジレスの方が月額で安い';
+      diffAmount.textContent = `¥${fmt(Math.abs(diff))} 差`;
+    } else if (diff > 0) {
+      banner.className = 'diff-banner ne-wins';
+      diffText.textContent = 'ネクストエンジンの方が月額で安い';
+      diffAmount.textContent = `¥${fmt(diff)} 差`;
+    } else {
+      banner.className = 'diff-banner tie';
+      diffText.textContent = '同額';
+      diffAmount.textContent = '±¥0';
+    }
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    ROWS.forEach(r => {
+      const lc = calcLogi(r), nc = calcNE(r), d = lc - nc;
+      const diffStr = d === 0 ? '±0' : (d > 0 ? '+' : '') + '¥' + fmt(d);
+      const cls = d < 0 ? 'diff-pos' : d > 0 ? 'diff-neg' : '';
+      const tr = document.createElement('tr');
+      if (r === n) tr.className = 'current-row';
+      tr.innerHTML = `<td>${r.toLocaleString()}件</td><td>¥${fmt(lc)}</td><td>¥${fmt(nc)}</td><td class="${cls}">${diffStr}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('slider').addEventListener('input', e => render(parseInt(e.target.value)));
+  render(800);
+</script>
+</body>
+</html>
